@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { appendFile, mkdir, readdir, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { loadPolicy, manifestLimit, seconds, sha256, verifyArtifact, verifyBytes, verifySigningKey } from "./artifacts.mjs";
 import { checkSuccessor, prepareManifest } from "./history.mjs";
 import { encode, readBounded, requireValue, signFile } from "./lib.mjs";
@@ -25,6 +25,10 @@ const pages = (path) => JSON.parse(gh(["api", "--paginate", "--slurp", `repos/${
 const readJson = async (file) => JSON.parse(await readBounded(file, manifestLimit));
 const save = (file, bytes) => writeFile(file, bytes, { flag: "wx" });
 const saveJson = (file, value) => save(file, `${JSON.stringify(value, null, 2)}\n`);
+async function createOutput(directory) {
+  await mkdir(dirname(directory), { recursive: true });
+  await mkdir(directory);
+}
 const output = async (key, value) => {
   requireValue(process.env.GITHUB_OUTPUT && !/[\r\n]/.test(String(value)), "缺少安全的 workflow 输出");
   await appendFile(process.env.GITHUB_OUTPUT, `${key}=${value}\n`);
@@ -73,7 +77,7 @@ async function verifyBundle(directory, policy, options) {
 async function readPrior(policy, directory, options) {
   const previous = latestRelease();
   if (!previous) return null;
-  await mkdir(directory);
+  await createOutput(directory);
   download(previous, directory);
   const verified = await verifyBundle(directory, policy, options);
   requireValue(verified.manifest.sequence === previous.sequence, "上一份清单不匹配其发行标签");
@@ -88,7 +92,7 @@ async function prepare(operation, directory, policy) {
   const repo = api("");
   requireValue(repo.full_name === repository && repo.private === false && repo.has_pages, "须先公开已审阅的 Registry 仓库并启用 Pages");
   if (operation === "publish") assertCi();
-  await mkdir(directory);
+  await createOutput(directory);
   const prior = await readPrior(policy, join(directory, "prior"), { historical: true });
   const manifest = await prepareManifest({ operation, root: process.cwd(), prior: prior?.manifest, now: seconds(), policy,
     keyId: process.env.REGISTRY_KEY_ID || policy.keys.at(-1).id });
@@ -115,7 +119,7 @@ async function signPrepared(directory, out, expectedDigest, operation, policy) {
     now: manifest.generatedAt, policy, keyId: manifest.keyId });
   requireValue(encode(expected).equals(bytes) && receipt.catalogCommit === (receipt.operation === "renew" ? prior.receipt.catalogCommit : sha), "候选未按准许的目录或续签规则构建");
   verifySigningKey(process.env.REGISTRY_SIGNING_KEY_PEM, policy, manifest);
-  await mkdir(out);
+  await createOutput(out);
   const path = join(out, "registry.json");
   await save(path, bytes);
   await signFile(path, process.env.REGISTRY_SIGNING_KEY_PEM);
@@ -141,7 +145,7 @@ async function publish(directory, readback, approvedDigest, policy) {
   const tag = `registry-v3-${manifest.sequence}`;
   gh(["release", "create", tag, "--repo", repository, "--target", sha, "--draft", "--title", tag, "--notes-file", join(directory, "RELEASE_NOTES.md")]);
   gh(["release", "upload", tag, "--repo", repository, ...allAssets.map((name) => join(directory, name))]);
-  await mkdir(readback);
+  await createOutput(readback);
   download({ tag_name: tag }, readback);
   const verified = await verifyBundle(readback, policy);
   requireValue(verified.sha256 === current.sha256 && (await checksumFile(readback)) === (await checksumFile(directory)), "上传后的发行字节不匹配");
