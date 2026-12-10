@@ -1,0 +1,17 @@
+{
+  "id": "miao-plugin",
+  "name": "miao-plugin",
+  "url": "https://github.com/yoimiya-kokomi/miao-plugin",
+  "javascript": false,
+  "listed": false,
+  "description": "保留 Miao-Yunzai 随装插件的上游身份与版本记录。",
+  "categories": ["framework-companion"],
+  "authors": [{"text":"yoimiya-kokomi","url":"https://github.com/yoimiya-kokomi"}],
+  "compatibility": ["Miao-Yunzai：由框架工具链随装；本条目不进入月见可见安装目录。"],
+  "installNotes": "完整素材树超出本体市场当次审核的体积范围，请通过框架推荐流程维护。",
+  "metadata": {
+    "commit": "7eb13927ec6cc9b3d55516a61adfcd5de353656f",
+    "defaultBranch": "master",
+    "dependencies": {"cheerio":"^1.2.0","image-size":"^2.0.4"}
+  }
+}

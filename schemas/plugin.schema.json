@@ -1,0 +1,315 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:tsukimi:registry:plugin:v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "url",
+    "javascript",
+    "description",
+    "categories"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_][a-z0-9_-]{0,95}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "url": {
+      "$ref": "#/definitions/url"
+    },
+    "javascript": {
+      "type": "boolean"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 4096
+    },
+    "categories": {
+      "type": "array",
+      "maxItems": 12,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 48
+      }
+    },
+    "authors": {
+      "type": "array",
+      "maxItems": 24,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text",
+          "url"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "url": {
+            "anyOf": [
+              {
+                "const": ""
+              },
+              {
+                "$ref": "#/definitions/url"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "mirrors": {
+      "type": "array",
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/definitions/url"
+      }
+    },
+    "aliases": {
+      "type": "array",
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/definitions/url"
+      }
+    },
+    "listed": {
+      "type": "boolean"
+    },
+    "compatibility": {
+      "$ref": "#/definitions/notes"
+    },
+    "risks": {
+      "$ref": "#/definitions/notes"
+    },
+    "installNotes": {
+      "type": "string",
+      "maxLength": 4096
+    },
+    "tests": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "urn:tsukimi:registry#/definitions/review"
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "environment": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "framework",
+              "version",
+              "node",
+              "os",
+              "arch",
+              "source",
+              "tested"
+            ],
+            "properties": {
+              "framework": {
+                "enum": [
+                  "miao",
+                  "trss"
+                ]
+              },
+              "version": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 100
+              },
+              "node": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 100
+              },
+              "os": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 100
+              },
+              "arch": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 100
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "tested": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "installNotes": {
+          "type": "string",
+          "maxLength": 4096
+        },
+        "risks": {
+          "$ref": "#/definitions/notes"
+        },
+        "mirrors": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/definitions/url"
+          }
+        },
+        "compatibilityNotes": {
+          "$ref": "#/definitions/notes"
+        },
+        "icon": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "defaultBranch": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 200
+        },
+        "tag": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 200
+        },
+        "commit": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$"
+            }
+          ]
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          ]
+        },
+        "dependencies": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "maxProperties": 256,
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "maxItems": 15,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "url"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_][a-z0-9_-]{0,95}$"
+          },
+          "url": {
+            "$ref": "#/definitions/url"
+          },
+          "aliases": {
+            "type": "array",
+            "maxItems": 8,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/definitions/url"
+            }
+          },
+          "mirrors": {
+            "type": "array",
+            "maxItems": 8,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/definitions/url"
+            }
+          },
+          "repositoryId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[1-9][0-9]{0,31}$"
+          },
+          "ownerId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[1-9][0-9]{0,31}$"
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "url": {
+      "type": "string",
+      "pattern": "^https://",
+      "maxLength": 2048
+    },
+    "notes": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024
+      }
+    }
+  }
+}

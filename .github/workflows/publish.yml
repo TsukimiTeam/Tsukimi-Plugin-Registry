@@ -1,0 +1,199 @@
+name: Sign, release and deploy Registry
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Publish changes, renew the last release, or redeploy its exact bytes
+        required: true
+        default: publish
+        type: choice
+        options: [publish, renew, redeploy]
+  schedule:
+    - cron: '23 3 * * 1'
+permissions:
+  contents: read
+concurrency:
+  group: registry-production
+  cancel-in-progress: false
+env:
+  REGISTRY_OPERATION: ${{ github.event_name == 'schedule' && 'renew' || inputs.operation }}
+jobs:
+  prepare:
+    if: github.repository == 'TsukimiTeam/Tsukimi-Plugin-Registry' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      operation: ${{ steps.intent.outputs.operation }}
+      sequence: ${{ steps.candidate.outputs.sequence }}
+      digest: ${{ steps.candidate.outputs.digest }}
+    steps:
+      - id: intent
+        shell: bash
+        run: |
+          case "$REGISTRY_OPERATION" in
+            publish|renew|redeploy) printf 'operation=%s\n' "$REGISTRY_OPERATION" >> "$GITHUB_OUTPUT" ;;
+            *) exit 1 ;;
+          esac
+      - uses: actions/checkout@v4.2.2
+        if: env.REGISTRY_OPERATION != 'redeploy'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4.4.0
+        if: env.REGISTRY_OPERATION != 'redeploy'
+        with:
+          node-version: '24.6.0'
+      - uses: pnpm/action-setup@v4.2.0
+        if: env.REGISTRY_OPERATION != 'redeploy'
+        with:
+          run_install: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+        if: env.REGISTRY_OPERATION != 'redeploy'
+      - id: candidate
+        if: env.REGISTRY_OPERATION != 'redeploy'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REGISTRY_KEY_ID: ${{ vars.REGISTRY_KEY_ID }}
+        run: node scripts/release.mjs prepare "$REGISTRY_OPERATION" target/prepared
+      - uses: actions/upload-artifact@v4.6.2
+        if: env.REGISTRY_OPERATION != 'redeploy'
+        with:
+          name: registry-prepared
+          path: target/prepared/
+          if-no-files-found: error
+          retention-days: 7
+  approval:
+    needs: prepare
+    if: needs.prepare.outputs.operation == 'publish'
+    name: Approve sequence ${{ needs.prepare.outputs.sequence }}
+    environment: registry-production
+    permissions: {}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          APPROVED_DIGEST: ${{ needs.prepare.outputs.digest }}
+          APPROVED_SEQUENCE: ${{ needs.prepare.outputs.sequence }}
+        run: printf 'Approved sequence %s, SHA-256 %s\n' "$APPROVED_SEQUENCE" "$APPROVED_DIGEST"
+  sign:
+    needs: [prepare, approval]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && ((needs.prepare.outputs.operation == 'publish' && needs.approval.result == 'success') || (needs.prepare.outputs.operation == 'renew' && needs.approval.result == 'skipped')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment: registry-signing
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: '24.6.0'
+      - uses: pnpm/action-setup@v4.2.0
+        with:
+          run_install: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4.3.0
+        with:
+          name: registry-prepared
+          path: target/prepared
+      - name: Sign only the verified candidate
+        env:
+          REGISTRY_SIGNING_KEY_PEM: ${{ secrets.REGISTRY_SIGNING_KEY_PEM }}
+          EXPECTED_DIGEST: ${{ needs.prepare.outputs.digest }}
+          OPERATION: ${{ needs.prepare.outputs.operation }}
+        run: node scripts/release.mjs sign target/prepared target/signed "$EXPECTED_DIGEST" "$OPERATION"
+      - name: Independently verify the signed manifest
+        run: pnpm registry:verify-artifact target/signed/registry.json registry.policy.json
+      - uses: actions/upload-artifact@v4.6.2
+        with:
+          name: registry-signed
+          path: target/signed/
+          if-no-files-found: error
+          retention-days: 7
+  release:
+    needs: [prepare, sign]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: '24.6.0'
+      - uses: pnpm/action-setup@v4.2.0
+        with:
+          run_install: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4.3.0
+        with:
+          name: registry-signed
+          path: target/signed
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_DIGEST: ${{ needs.prepare.outputs.digest }}
+        run: node scripts/release.mjs publish target/signed target/upload-readback "$EXPECTED_DIGEST"
+  site:
+    needs: [prepare, release]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.release.result == 'success' || (needs.prepare.outputs.operation == 'redeploy' && needs.release.result == 'skipped')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      digest: ${{ steps.site.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: '24.6.0'
+      - uses: pnpm/action-setup@v4.2.0
+        with:
+          run_install: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - id: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_TAG: ${{ needs.release.outputs.tag }}
+        run: node scripts/release.mjs site target/published target/pages "$EXPECTED_TAG"
+      - uses: actions/upload-pages-artifact@v3.0.1
+        with:
+          path: target/pages
+  deploy:
+    needs: site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4.0.5
+        id: deployment
+  verify-live:
+    needs: [site, deploy]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: '24.6.0'
+      - uses: pnpm/action-setup@v4.2.0
+        with:
+          run_install: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - env:
+          EXPECTED_DIGEST: ${{ needs.site.outputs.digest }}
+        run: node scripts/release.mjs live "$EXPECTED_DIGEST"

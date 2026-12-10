@@ -1,0 +1,18 @@
+{
+  "id": "guoba-plugin",
+  "name": "Guoba-Plugin",
+  "url": "https://github.com/guoba-yunzai/guoba-plugin",
+  "javascript": false,
+  "listed": true,
+  "description": "为 Yunzai 插件提供配置管理界面。首发核验覆盖下列 Miao 版本的来源，其他兼容性须另行复核。",
+  "categories": ["configuration"],
+  "authors": [{"text":"guoba-yunzai","url":"https://github.com/guoba-yunzai"}],
+  "compatibility": ["Miao：本体审核目录包含固定的 1.4.2 提交；未确认其他框架。"],
+  "installNotes": "核对上游依赖与配置；此条目不授予维护者信任。",
+  "metadata": {
+    "commit": "eab9cb27c0a4af105307568a84fee33ba6413b95",
+    "defaultBranch": "master",
+    "dependencies": {"express":"^5.2.1","jsonwebtoken":"^9.0.3","multer":"2.1.1"},
+    "environment": [{"framework":"miao","version":null,"node":null,"os":null,"arch":null,"source":"本体审核目录与固定上游提交","tested":false}]
+  }
+}

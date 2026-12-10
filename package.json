@@ -1,0 +1,29 @@
+{
+  "name": "tsukimi-plugin-registry",
+  "version": "0.1.0",
+  "license": "GPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24.6.0 <25"
+  },
+  "scripts": {
+    "registry:add": "node scripts/cli.mjs add",
+    "registry:edit": "node scripts/cli.mjs edit",
+    "registry:verify": "node scripts/cli.mjs verify",
+    "registry:alert": "node scripts/cli.mjs alert",
+    "registry:withdraw": "node scripts/cli.mjs withdraw",
+    "registry:revoke": "node scripts/cli.mjs revoke",
+    "registry:validate": "node scripts/validate.mjs",
+    "registry:list": "node scripts/list.mjs",
+    "registry:verify-artifact": "node scripts/verify-artifact.mjs",
+    "registry:build": "node scripts/build.mjs",
+    "registry:sign": "node scripts/sign.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "registry:source:add": "node scripts/cli.mjs source-add"
+  },
+  "dependencies": {
+    "ajv": "8.20.0"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "planet-plugin",
+  "name": "planet-plugin",
+  "url": "https://github.com/wq154/planet-plugin",
+  "javascript": false,
+  "listed": true,
+  "description": "Yunzai 游戏资料插件。首发目录仅提供固定上游版本的来源与兼容性说明。",
+  "categories": ["game-reference"],
+  "authors": [{"text":"wq154","url":"https://github.com/wq154"}],
+  "compatibility": ["本体审核目录列出 Miao 和 TRSS；首发复核不覆盖任意上游更新。"],
+  "risks": ["上游提供 sync、sync:dry 和 sync:force 命令；Registry 不运行这些命令。"],
+  "installNotes": "先查看实际安装计划；目录收录不代表可自动信任或执行第三方脚本。",
+  "metadata": {
+    "commit": "1889eaf3c96cb886fb91c064a2d663e6ac528135",
+    "defaultBranch": "master",
+    "dependencies": {},
+    "environment": [
+      {"framework":"miao","version":null,"node":null,"os":null,"arch":null,"source":"本体审核目录与固定上游提交","tested":false},
+      {"framework":"trss","version":null,"node":null,"os":null,"arch":null,"source":"本体审核目录与固定上游提交","tested":false}
+    ]
+  }
+}
